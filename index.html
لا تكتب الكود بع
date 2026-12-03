@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHIFRA - محلل الشفرات</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1220;color:white;
+ font-family:Arial,sans-serif;padding:20px;
+}
+.container{max-width:550px;margin:auto}
+header{text-align:center;padding:25px 0}
+.logo{font-size:35px;font-weight:bold;color:#42e6a4}
+header p{color:#9ba8bb}
+.tabs{display:flex;gap:10px;margin:20px 0}
+button{
+ border:0;border-radius:12px;padding:14px;
+ cursor:pointer;font-size:15px;font-weight:bold;
+}
+.tabs button{flex:1;background:#1c293c;color:white}
+.tabs button.active{background:#16a36a}
+.panel{
+ background:#152236;border:1px solid #26364c;
+ padding:18px;border-radius:18px;
+}
+h3{margin-top:0}
+textarea{
+ width:100%;height:130px;background:#0b1627;
+ color:#fff;border:1px solid #34465d;
+ border-radius:12px;padding:14px;
+ font-size:16px;resize:vertical;outline:none;
+}
+textarea:focus{border-color:#16c98b}
+.main{
+ width:100%;background:#16a36a;color:white;
+ margin-top:14px;
+}
+.copy{background:#26384e;color:white;width:100%;margin-top:10px}
+.result{
+ background:#0b1627;border-radius:12px;
+ padding:14px;margin-top:15px;
+ overflow-wrap:anywhere;min-height:55px;
+ color:#5df0b2;line-height:1.8;
+}
+.status{color:#aab9cc;font-size:13px;margin-top:12px}
+.hidden{display:none}
+footer{text-align:center;color:#73839b;margin-top:25px;font-size:12px}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+ <div class="logo">⌘ SHIFRA</div>
+ <h2>محلل الشفرات السرية</h2>
+ <p>حوّل كلامك إلى شفرة وشاركها مع أصدقائك</p>
+</header>
+
+<div class="tabs">
+ <button id="encodeTab" class="active" onclick="showTab('encode')">
+ إنشاء شفرة
+ </button>
+ <button id="decodeTab" onclick="showTab('decode')">
+ تحليل شفرة
+ </button>
+</div>
+
+<section id="encode" class="panel">
+ <h3>🔐 تحويل النص إلى شفرة</h3>
+
+ <textarea id="plain" placeholder="اكتب رسالتك هنا..."></textarea>
+
+ <button class="main" onclick="encodeText()">تحويل إلى شفرة</button>
+
+ <div id="encoded" class="result">ستظهر الشفرة هنا...</div>
+
+ <button class="copy" onclick="copyResult('encoded')">نسخ الشفرة</button>
+
+ <div id="encodeStatus" class="status"></div>
+</section>
+
+<section id="decode" class="panel hidden">
+ <h3>🔎 تحليل الشفرة</h3>
+
+ <textarea id="binary" dir="ltr" placeholder="الصق الشفرة هنا..."></textarea>
+
+ <button class="main" onclick="decodeText()">تحليل واكتشاف الرسالة</button>
+
+ <div id="decoded" class="result">ستظهر الرسالة هنا...</div>
+
+ <button class="copy" onclick="copyResult('decoded')">نسخ الرسالة</button>
+
+ <div id="decodeStatus" class="status"></div>
+</section>
+
+<footer>
+SHIFRA © 2026<br>
+صنع بواسطة ضياء المليكي
+</footer>
+
+</div>
+
+<script>
+
+// تصفير جميع بيانات الصفحتين
+function clearAll(){
+ document.getElementById('plain').value='';
+ document.getElementById('binary').value='';
+
+ document.getElementById('encoded').textContent='ستظهر الشفرة هنا...';
+ document.getElementById('decoded').textContent='ستظهر الرسالة هنا...';
+
+ document.getElementById('encodeStatus').textContent='';
+ document.getElementById('decodeStatus').textContent='';
+}
+
+// التنقل بين الصفحات مع المسح التلقائي
+function showTab(tab){
+
+ clearAll();
+
+ document.getElementById('encode').classList.toggle('hidden',tab!=='encode');
+ document.getElementById('decode').classList.toggle('hidden',tab!=='decode');
+
+ document.getElementById('encodeTab').classList.toggle('active',tab==='encode');
+ document.getElementById('decodeTab').classList.toggle('active',tab==='decode');
+}
+
+// تحويل النص إلى Binary
+function encodeText(){
+
+ const text=document.getElementById('plain').value;
+ const output=document.getElementById('encoded');
+ const status=document.getElementById('encodeStatus');
+
+ if(!text.trim()){
+  output.textContent='اكتب رسالة أولاً';
+  status.textContent='';
+  return;
+ }
+
+ try{
+
+  const bytes=new TextEncoder().encode(text);
+
+  const binary=Array.from(bytes)
+   .map(byte=>byte.toString(2).padStart(8,'0'))
+   .join(' ');
+
+  output.textContent=binary;
+  status.textContent='✓ تم إنشاء الشفرة بنجاح';
+
+ }catch(e){
+
+  output.textContent='حدث خطأ أثناء التحويل';
+  status.textContent='';
+
+ }
+}
+
+// تحليل Binary وإرجاع النص
+function decodeText(){
+
+ const input=document.getElementById('binary').value.trim();
+ const output=document.getElementById('decoded');
+ const status=document.getElementById('decodeStatus');
+
+ if(!input){
+  output.textContent='أدخل الشفرة أولاً';
+  status.textContent='';
+  return;
+ }
+
+ try{
+
+  const clean=input.replace(/\s+/g,'');
+
+  if(!/^[01]+$/.test(clean))
+   throw new Error('الشفرة تحتوي على رموز غير صالحة');
+
+  if(clean.length%8!==0)
+   throw new Error('عدد البتات غير مكتمل، يجب أن يكون من مضاعفات 8');
+
+  const bytes=new Uint8Array(clean.length/8);
+
+  for(let i=0;i<clean.length;i+=8){
+   bytes[i/8]=parseInt(clean.slice(i,i+8),2);
+  }
+
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  const result=decoder.decode(bytes);
+
+  output.textContent=result;
+  status.textContent='✓ تم تحليل الشفرة بنجاح';
+
+ }catch(e){
+
+  output.textContent='تعذر تحليل الشفرة';
+  status.textContent='⚠ '+e.message;
+
+ }
+}
+
+// نسخ النتائج الصحيحة فقط
+async function copyResult(id){
+
+ const output=document.getElementById(id);
+ const text=output.textContent;
+
+ if(!text ||
+ text.includes('ستظهر') ||
+ text.includes('تعذر') ||
+ text.includes('اكتب') ||
+ text.includes('أدخل')) return;
+
+ try{
+
+  await navigator.clipboard.writeText(text);
+  alert('تم النسخ بنجاح ✓');
+
+ }catch(e){
+
+  const area=document.createElement('textarea');
+  area.value=text;
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand('copy');
+  area.remove();
+
+  alert('تم النسخ ✓');
+
+ }
+}
+
+</script>
+</body>
+</html>
+
